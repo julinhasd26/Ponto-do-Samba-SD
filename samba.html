@@ -1,0 +1,178 @@
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ponto do Samba - Julinha</title>
+    <style>
+        :root { 
+            --samba-color: #ffcc00; /* Cor padrão: Dourado */
+            --samba-dark: #222; 
+            --samba-white: #f4f4f4; 
+        }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--samba-white); display: flex; flex-direction: column; min-height: 100vh; }
+        header { background: var(--samba-dark); color: var(--samba-color); padding: 1.5rem; text-align: center; border-bottom: 4px solid var(--samba-color); }
+        .container { padding: 20px; max-width: 600px; margin: auto; flex: 1; width: 90%; }
+        
+        section { background: white; padding: 15px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h2 { border-bottom: 2px solid var(--samba-color); font-size: 1.2rem; color: var(--samba-dark); padding-bottom: 5px; }
+        
+        .form-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; }
+        input, select { padding: 12px; border: 1px solid #ddd; border-radius: 6px; outline: none; }
+        
+        .btn-add { background: var(--samba-dark); color: var(--samba-color); border: none; padding: 12px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-add:hover { opacity: 0.8; }
+        
+        .btn-share { background: #25d366; color: white; border: none; padding: 15px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; margin-bottom: 20px; font-size: 1rem; }
+        
+        .color-picker { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; font-size: 0.9rem; font-weight: bold; }
+
+        ul { list-style: none; padding: 0; }
+        li { background: #fff; margin: 8px 0; padding: 12px; border-left: 5px solid var(--samba-color); display: flex; justify-content: space-between; align-items: center; border-radius: 4px; border: 1px solid #eee; }
+        .btn-delete { background: #ff4444; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+        
+        footer { text-align: center; padding: 1.5rem; background: #eee; font-weight: bold; color: #555; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🥁 Ponto do Samba</h1>
+    <div class="color-picker" style="justify-content: center;">
+        Mudar cor: <input type="color" id="themeColor" value="#ffcc00" onchange="mudarCor(this.value)">
+    </div>
+</header>
+
+<div class="container">
+    
+    <button class="btn-share" onclick="compartilharZap()">Visualizar Resumo para WhatsApp 📱</button>
+
+    <section>
+        <h2>Membros & Organizadores</h2>
+        <div class="form-group">
+            <input type="text" id="nomeMembro" placeholder="Nome do integrante">
+            <select id="cargoMembro">
+                <option value="Membro">Membro</option>
+                <option value="Organizador">Organizador</option>
+            </select>
+            <button class="btn-add" onclick="adicionarMembro()">Adicionar Integrante</button>
+        </div>
+        <ul id="listaMembros"></ul>
+    </section>
+
+    <section>
+        <h2>Agenda de Datas</h2>
+        <div class="form-group">
+            <input type="date" id="dataEvento">
+            <input type="text" id="descEvento" placeholder="Nome do Evento/Ensaio">
+            <button class="btn-add" onclick="adicionarEvento()">Marcar na Agenda</button>
+        </div>
+        <ul id="listaAgenda"></ul>
+    </section>
+</div>
+
+<footer>Desenvolvido por Julinha</footer>
+
+<script>
+    // Carregar dados e cor ao abrir
+    window.onload = function() {
+        carregarDados('membros', 'listaMembros');
+        carregarDados('agenda', 'listaAgenda');
+        const corSalva = localStorage.getItem('corTema') || '#ffcc00';
+        mudarCor(corSalva);
+        document.getElementById('themeColor').value = corSalva;
+    };
+
+    function mudarCor(cor) {
+        document.documentElement.style.setProperty('--samba-color', cor);
+        localStorage.setItem('corTema', cor);
+    }
+
+    function adicionarMembro() {
+        const nome = document.getElementById('nomeMembro').value;
+        const cargo = document.getElementById('cargoMembro').value;
+        if(!nome) return;
+        const item = { id: Date.now(), texto: nome, cargo: cargo };
+        salvarNoStorage('membros', item);
+        renderizarMembros();
+        document.getElementById('nomeMembro').value = "";
+    }
+
+    function adicionarEvento() {
+        const data = document.getElementById('dataEvento').value;
+        const desc = document.getElementById('descEvento').value;
+        if(!data || !desc) return;
+        const dataF = data.split('-').reverse().join('/');
+        const item = { id: Date.now(), texto: `${dataF} - ${desc}` };
+        salvarNoStorage('agenda', item);
+        renderizarAgenda();
+        document.getElementById('dataEvento').value = "";
+        document.getElementById('descEvento').value = "";
+    }
+
+    function salvarNoStorage(chave, item) {
+        let dados = JSON.parse(localStorage.getItem(chave)) || [];
+        dados.push(item);
+        localStorage.setItem(chave, JSON.stringify(dados));
+    }
+
+    function renderizarMembros() {
+        const lista = document.getElementById('listaMembros');
+        const dados = JSON.parse(localStorage.getItem('membros')) || [];
+        lista.innerHTML = dados.map(item => `
+            <li>
+                <span>${item.texto} (<strong>${item.cargo}</strong>)</span>
+                <button class="btn-delete" onclick="removerItem('membros', ${item.id}, 'renderizarMembros')">X</button>
+            </li>
+        `).join('');
+    }
+
+    function renderizarAgenda() {
+        const lista = document.getElementById('listaAgenda');
+        const dados = JSON.parse(localStorage.getItem('agenda')) || [];
+        lista.innerHTML = dados.map(item => `
+            <li>
+                <span>${item.texto}</span>
+                <button class="btn-delete" onclick="removerItem('agenda', ${item.id}, 'renderizarAgenda')">X</button>
+            </li>
+        `).join('');
+    }
+
+    function carregarDados() {
+        renderizarMembros();
+        renderizarAgenda();
+    }
+
+    function removerItem(chave, id, funcRender) {
+        let dados = JSON.parse(localStorage.getItem(chave));
+        dados = dados.filter(item => item.id !== id);
+        localStorage.setItem(chave, JSON.stringify(dados));
+        window[funcRender]();
+    }
+
+    function compartilharZap() {
+        const membros = JSON.parse(localStorage.getItem('membros')) || [];
+        const agenda = JSON.parse(localStorage.getItem('agenda')) || [];
+        
+        let texto = "*🥁 PONTO DO SAMBA - RESUMO *\n\n";
+        texto += "*👥 MEMBROS:*\n";
+        membros.forEach(m => texto += `- ${m.texto} (${m.cargo})\n`);
+        
+        texto += "\n*📅 AGENDA:*\n";
+        agenda.forEach(a => texto += `- ${a.texto}\n`);
+        
+        texto += "\n_Organizado por Julinha_";
+
+        alert("Texto copiado para o resumo! (Em um app real, aqui abriria o WhatsApp).\n\nCONTEÚDO:\n" + texto);
+        // Para abrir o WhatsApp direto use: 
+        // window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+    }
+</script>
+
+</body>
+</html>
